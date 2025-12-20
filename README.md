@@ -1,5 +1,7 @@
 
 https://github.com/chaoren399/stock-web-vue2.git
+1- 默认显示最近15天
+start: Math.max(0, ((dates.length - 15) / dates.length) * 100), // 默认显示最近15天
 
 
 

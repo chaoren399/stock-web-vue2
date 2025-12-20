@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>股票数据可视化仪表板</title>
+    <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+    <div class="dashboard-container">
+        <!-- 顶部提示文本 -->
+        <div class="top-tip">请编辑高度图表支持左右拖动调整时间</div>
+
+        <!-- 搜索框 -->
+        <div class="search-bar"></div>
+
+        <!-- 图例和上传按钮容器 -->
+        <div class="legend-container">
+            <!-- 图例 -->
+            <!-- Remove first two legend items (压力高度 and 最新高度) as they will be shown by default -->
+            <div class="legend" id="legendContainer">
+                <span class="legend-item" data-line-index="2">
+                    <span class="legend-dot" style="background-color: #FF9F43;"></span>
+                    <span>上涨比率</span>
+                </span>
+                <span class="legend-item" data-line-index="3">
+                    <span class="legend-dot" style="background-color: #00D4FF;"></span>
+                    <span>大面情绪</span>
+                </span>
+                <span class="legend-item" data-line-index="4">
+                    <span class="legend-dot" style="background-color: #A29BFE;"></span>
+                    <span>大肉情绪</span>
+                </span>
+                <span class="legend-item" data-line-index="5">
+                    <span class="legend-dot" style="background-color: #FFD700;"></span>
+                    <span>连板数</span>
+                </span>
+                <span class="legend-item" data-line-index="6">
+                    <span class="legend-dot" style="background-color: #FF6B9D;"></span>
+                    <span>情绪值</span>
+                </span>
+            </div>
+            <!-- 文件上传按钮 -->
+            <div class="upload-container">
+                <input type="file" id="csvUpload" accept=".csv" style="display: none;">
+                <button id="uploadBtn" class="upload-btn">上传CSV</button>
+            </div>
+        </div>
+
+        <!-- 右侧信息面板 -->
+        <!-- Removed the fixed right-side panel, replaced with dynamic hover tooltip -->
+        <div class="hover-tooltip" id="hoverTooltip">
+            <div class="date-display"></div>
+            <div class="info-item">
+                <span class="info-label">压力高度：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">最新高度：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">上涨比率：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">大面情绪：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">大肉情绪：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">连板数：</span>
+                <span class="info-value"></span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">情绪值：</span>
+                <span class="info-value"></span>
+            </div>
+        </div>
+
+        <!-- 图表容器 -->
+        <div class="chart-container">
+            <canvas id="mainChart"></canvas>
+        </div>
+
+        <!-- 时间范围调整滑动条 -->
+        <div class="time-range-slider-container">
+            <div class="dual-slider">
+                <!-- updated slider max value to match data length -->
+                <input type="range" id="sliderMin" class="slider" min="0" max="274" value="254" step="1">
+                <input type="range" id="sliderMax" class="slider" min="0" max="274" value="274" step="1">
+                <div class="slider-track">
+                    <div class="slider-range"></div>
+                </div>
+            </div>
+            <div class="time-range-display">
+                <span id="visibleDates">全部</span>
+            </div>
+        </div>
+
+        <!-- 底部公司名称标签 -->
+        <div class="company-labels">
+            <span class="company-name">华立股份</span>
+            <span class="company-name">华立股份</span>
+            <span class="company-name">华立股份</span>
+            <span class="company-name">海能达</span>
+            <span class="company-name">海能达</span>
+            <span class="company-name">海能达</span>
+            <span class="company-name">中化岩土<br>深康佳A</span>
+            <span class="company-name">中化岩土</span>
+            <span class="company-name">中化岩土</span>
+            <span class="company-name">中化岩土</span>
+            <span class="company-name">中化岩土</span>
+            <span class="company-name">英洛华<br>蓝黛科技</span>
+            <span class="company-name">天汽模<br>春兴精工<br>紫江企业</span>
+            <span class="company-name">天汽模</span>
+            <span class="company-name">金桥信息</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">粤桂股份</span>
+            <span class="company-name">魅视科技<br>弘讯科技</span>
+            <span class="company-name">魅视科技</span>
+            <span class="company-name">广博股份<br>二六三</span>
+            <span class="company-name">广博股份</span>
+            <span class="company-name">广博股份</span>
+            <span class="company-name">桂发祥</span>
+            <span class="company-name">桂发祥</span>
+            <span class="company-name">一鸣食品</span>
+            <span class="company-name">一鸣食品</span>
+            <span class="company-name">一鸣食品</span>
+            <span class="company-name">一鸣食品</span>
+            <span class="company-name">一鸣食品</span>
+            <span class="company-name">山东玻钎<br>日上集团</span>
+            <span class="company-name">东方智造<br>宜宾纸业</span>
+            <span class="company-name">宜宾纸业</span>
+            <span class="company-name">益民集团</span>
+            <span class="company-name">益民集团</span>
+            <span class="company-name">鑫科材料<br>上海凤凰<br>瑞斯康达</span>
+            <span class="company-name">瑞斯康达</span>
+            <span class="company-name">鼎信通讯<br>克劳斯</span>
+            <span class="company-name">鼎信通讯<br>克劳斯</span>
+            <span class="company-name">实益达</span>
+            <span class="company-name">实益达</span>
+            <span class="company-name">电光科技</span>
+            <span class="company-name">中百集团<br>东百集团</span>
+            <span class="company-name">中百集团<br>东百集团</span>
+            <span class="company-name">中百集团<br>东百集团</span>
+            <span class="company-name">东百集团</span>
+            <span class="company-name">君禾股份<br>海得控制</span>
+            <span class="company-name">海得控制</span>
+            <span class="company-name">海得控制</span>
+            <span class="company-name">海得控制</span>
+            <span class="company-name">美邦股份</span>
+            <span class="company-name">美邦股份</span>
+            <span class="company-name">美邦股份</span>
+            <span class="company-name">美邦股份</span>
+            <span class="company-name">金奥博<br>苏豪弘业<br>来伊份</span>
+            <span class="company-name">金奥博</span>
+            <span class="company-name">金安国纪<br>冀凯股份<br>国旅联合</span>
+            <span class="company-name">冀凯股份</span>
+            <span class="company-name">冀凯股份</span>
+            <span class="company-name">电光科技<br>兴业股份</span>
+            <span class="company-name">兴业股份</span>
+            <span class="company-name">冀东装备</span>
+            <span class="company-name">新炬网络</span>
+            <span class="company-name">新炬网络</span>
+            <span class="company-name">新炬网络</span>
+            <span class="company-name">新炬网络</span>
+            <span class="company-name">新炬网络</span>
+            <span class="company-name">新炬网络</span>
+            <span class="company-name">梦网科技</span>
+            <span class="company-name">梦网科技</span>
+            <span class="company-name">威派格</span>
+            <span class="company-name">威派格</span>
+            <span class="company-name">杭齿前进</span>
+            <span class="company-name">杭齿前进</span>
+            <span class="company-name">杭齿前进</span>
+            <span class="company-name">卓翼科技<br>浙江众成<br>盛通股份<br>泰豪科技</span>
+            <span class="company-name">卓翼科技</span>
+            <span class="company-name">欢瑞世纪<br>圣阳股份<br>庄园牧场<br>大位科技<br>华锋股份</span>
+            <span class="company-name">圣阳股份<br>庄园牧场<br>大位科技<br>华丰股份</span>
+            <span class="company-name">华丰股份</span>
+            <span class="company-name">恒为科技</span>
+            <span class="company-name">天正电气</span>
+            <span class="company-name">天正电气</span>
+            <span class="company-name">云鼎科技<br>宁水集团</span>
+            <span class="company-name">云鼎科技</span>
+            <span class="company-name">信隆健康</span>
+            <span class="company-name">信隆健康</span>
+            <span class="company-name">信隆健康</span>
+            <span class="company-name">信隆健康</span>
+            <span class="company-name">信隆健康</span>
+            <span class="company-name">明牌珠宝</span>
+            <span class="company-name">明牌珠宝</span>
+            <span class="company-name">奇精机械</span>
+            <span class="company-name">奇精机械</span>
+            <span class="company-name">神开股份</span>
+            <span class="company-name">雪龙集团</span>
+            <span class="company-name">太阳电缆<br>尤夫股份<br>先锋电子</span>
+            <span class="company-name">太阳电缆<br>尤夫股份</span>
+            <span class="company-name">尤夫股份</span>
+            <span class="company-name">荣泰健康</span>
+            <span class="company-name">荣泰健康</span>
+            <span class="company-name">凯美特气</span>
+            <span class="company-name">凯美特气</span>
+            <span class="company-name">哈三联</span>
+            <span class="company-name">海鸥住工</span>
+            <span class="company-name">海鸥住工</span>
+            <span class="company-name">海鸥住工</span>
+            <span class="company-name">海鸥住工</span>
+            <span class="company-name">连云港<br>国芳集团</span>
+            <span class="company-name">国芳集团</span>
+            <span class="company-name">泰慕士</span>
+            <span class="company-name">泰慕士</span>
+            <span class="company-name">泰慕士</span>
+            <span class="company-name">国光连锁</span>
+            <span class="company-name">国光连锁</span>
+            <span class="company-name">安记食品</span>
+            <span class="company-name">天元股份</span>
+            <span class="company-name">天元股份</span>
+            <span class="company-name">天元股份</span>
+            <span class="company-name">东北集团</span>
+            <span class="company-name">茂业商业</span>
+            <span class="company-name">渝三峡A<br>鸿博股份</span>
+            <span class="company-name">渝三峡A</span>
+            <span class="company-name">渝三峡A</span>
+            <span class="company-name">润贝航科<br>中超控股</span>
+            <span class="company-name">华纺股份<br>春光科技<br>麒盛科技</span>
+            <span class="company-name">春光科技</span>
+            <span class="company-name">成飞集成<br>利君股份<br>天箭科技</span>
+            <span class="company-name">成飞集成<br>利君股份</span>
+            <span class="company-name">成飞集成</span>
+            <span class="company-name">成飞集成</span>
+            <span class="company-name">成飞集成</span>
+            <span class="company-name">郑中设计<br>丽人丽妆</span>
+            <span class="company-name">郑中设计<br>丽人丽妆</span>
+            <span class="company-name">棕榈股份<br>浪莎股份<br>宜宾纸业<br>三生国健</span>
+            <span class="company-name">滨海能源</span>
+            <span class="company-name">汇得科技</span>
+            <span class="company-name">汇得科技</span>
+            <span class="company-name">尚纬股份</span>
+            <span class="company-name">尚纬股份</span>
+            <span class="company-name">华森制药<br>德邦股份</span>
+            <span class="company-name">御银股份</span>
+            <span class="company-name">御银股份</span>
+            <span class="company-name">共创草坪</span>
+            <span class="company-name">共享草坪</span>
+            <span class="company-name">共创草坪</span>
+            <span class="company-name">共创草坪</span>
+            <span class="company-name">昂利康<br>金鹰股份</span>
+            <span class="company-name">粤传媒<br>北矿科技</span>
+            <span class="company-name">北矿科技</span>
+            <span class="company-name">元隆雅图</span>
+            <span class="company-name">山东墨龙<br>贝肯能源</span>
+            <span class="company-name">山东墨龙<br>贝肯能源</span>
+            <span class="company-name">山东墨龙</span>
+            <span class="company-name">山东墨龙</span>
+            <span class="company-name">山东墨龙</span>
+            <span class="company-name">诺德股份</span>
+            <span class="company-name">诺德股份</span>
+            <span class="company-name">新通联</span>
+            <span class="company-name">弘业期货<br>大东南</span>
+            <span class="company-name">弘业期货<br>大东南</span>
+            <span class="company-name">诚邦股份</span>
+            <span class="company-name">诚邦股份</span>
+            <span class="company-name">诚邦股份</span>
+            <span class="company-name">柳钢股份<br>塞力医疗</span>
+            <span class="company-name">金安国纪<br>金一文化<br>华光环能<br>华银电力<br>森林包装</span>
+            <span class="company-name">金安国纪<br>华光环能<br>华银电力<br>森林包装</span>
+            <span class="company-name">金安国纪<br>华光环能<br>华银电力<br>森林包装</span>
+            <span class="company-name">华光环能<br>森林包装</span>
+            <span class="company-name">四方新材</span>
+            <span class="company-name">国晟科技</span>
+            <span class="company-name">华宏科技<br>上海物资<br>兰生股份<br>汇通集团<br>绿田机械</span>
+            <span class="company-name">华宏科技<br>上海物资<br>兰生股份</span>
+            <span class="company-name">上海物资<br>兰生股份</span>
+            <span class="company-name">兰生股份</span>
+            <span class="company-name">北化股份<br>建设工业<br>人民同泰<br>柳钢股份<br>美邦股份</span>
+            <span class="company-name">北华股份<br>柳钢股份<br>美邦股份</span>
+            <span class="company-name">南矿集团</span>
+            <span class="company-name">山河智能<br>中设股份<br>韩建河山<br>南方路机<br>西宁特钢----</span>
+            <span class="company-name">西宁特钢</span>
+            <span class="company-name">西藏旅游</span>
+            <span class="company-name">西藏旅游</span>
+            <span class="company-name">西藏旅游</span>
+            <span class="company-name">西藏旅游</span>
+            <span class="company-name">盛通能源<br>奇正藏药</span>
+            <span class="company-name">盛通能源</span>
+            <span class="company-name">倍加洁</span>
+            <span class="company-name">倍加洁</span>
+            <span class="company-name">中马传动</span>
+            <span class="company-name">国机精工</span>
+            <span class="company-name">吉视传媒<br>上海港湾</span>
+            <span class="company-name">吉视传媒</span>
+            <span class="company-name">吉视传媒</span>
+            <span class="company-name">大元泵业</span>
+            <span class="company-name">大元泵业</span>
+            <span class="company-name">大元泵业</span>
+            <span class="company-name">济民健康</span>
+            <span class="company-name">济民健康</span>
+            <span class="company-name">科森科技</span>
+            <span class="company-name">科森科技</span>
+            <span class="company-name">园林股份</span>
+            <span class="company-name">园林股份</span>
+            <span class="company-name">长江材料<br>天融信<br>启明信息<br>国光连锁</span>
+            <span class="company-name">启明信息<br>国光连锁<br>德创环保</span>
+            <span class="company-name">德创环保</span>
+            <span class="company-name">德创环保</span>
+            <span class="company-name">德新科技<br>凯迪股份</span>
+            <span class="company-name">西部黄金<br>宏宇包材</span>
+            <span class="company-name">宏裕包材</span>
+            <span class="company-name">安正时尚</span>
+            <span class="company-name">首开股份</span>
+            <span class="company-name">首开股份</span>
+            <span class="company-name">首开股份</span>
+            <span class="company-name">苏宁环球<br>青山纸业<br>三江购物</span>
+            <span class="company-name">苏宁环球<br>青山纸业<br>淳中科技</span>
+            <span class="company-name">华建集团</span>
+            <span class="company-name">华建集团</span>
+            <span class="company-name">山子高科<br>香江控股<br>上海建工<br>首开股份</span>
+            <span class="company-name">首开股份<br>山子高科<br>香江控股<br>上海建工</span>
+            <span class="company-name">泰慕士</span>
+            <span class="company-name">杭电股份</span>
+            <span class="company-name">杭电股份</span>
+            <span class="company-name">华软科技</span>
+            <span class="company-name">华软科技</span>
+            <span class="company-name">蓝丰生化</span>
+            <span class="company-name">蓝丰生化</span>
+            <span class="company-name">蓝丰生化</span>
+            <span class="company-name">天际股份</span>
+            <span class="company-name">合锻智能</span>
+            <span class="company-name">合锻智能</span>
+            <span class="company-name">安泰科技<br>澄星股份</span>
+            <span class="company-name">国光连锁</span>
+            <span class="company-name">远大控股<br>新农股份<br>大有能源</span>
+            <span class="company-name">远大控股<br>大有能源</span>
+            <span class="company-name">远大控股<br>大有能源</span>
+            <span class="company-name">大有能源</span>
+            <span class="company-name">大有能源</span>
+            <span class="company-name">大有能源</span>
+            <span class="company-name">盈新发展</span>
+            <span class="company-name">盈新发展</span>
+            <span class="company-name">盈新发展</span>
+            <span class="company-name">时空科技</span>
+            <span class="company-name">时空科技</span>
+            <span class="company-name">时空科技</span>
+            <span class="company-name">合富中国</span>
+            <span class="company-name">合富中国</span>
+            <span class="company-name">合富中国</span>
+            <span class="company-name">合富中国</span>
+            <span class="company-name">合富中国</span>
+            <span class="company-name">摩恩电气</span>
+            <span class="company-name">摩恩电气</span>
+            <span class="company-name">摩恩电气</span>
+            <span class="company-name">摩恩电气</span>
+            <span class="company-name">孚日股份</span>
+            <span class="company-name">孚日股份</span>
+            <span class="company-name">九牧王</span>
+            <span class="company-name">九牧王</span>
+            <span class="company-name">九牧王</span>
+            <span class="company-name">中水渔业</span>
+            <span class="company-name">中水渔业</span>
+            <span class="company-name">实达集团</span>
+            <span class="company-name">实达集团</span>
+            <span class="company-name">广济药业</span>
+            <span class="company-name">金富科技<br>茂业商业</span>
+            <span class="company-name">合富科技</span>
+            <span class="company-name">金富科技</span>
+            <span class="company-name">海王生物<br>海欣食品</span>
+            <span class="company-name">高乐股份</span>
+            <span class="company-name">安记食品<br>太阳电缆</span>
+        </div>
+    </div>
+
+    <script src="./js/chart.js"></script>
+</body>
+</html>
